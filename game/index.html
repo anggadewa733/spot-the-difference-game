@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot the Difference — Cozy Scenes</title>
+<style>
+  :root{
+    --ink:#2b2118; --paper:#fff8ec; --accent:#e4572e; --accent2:#2a9d8f;
+    --gold:#f2b134; --panel:#ffffff; --shadow:0 18px 40px rgba(60,35,10,.22);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1100px 550px at 15% -10%, #ffe3b3 0%, transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, #ffd6c2 0%, transparent 55%),
+      linear-gradient(160deg,#fdf0d5 0%,#f7e3c3 55%,#f3d9ae 100%);
+    color:var(--ink); min-height:100vh; padding:22px 18px 30px;
+  }
+  .wrap{max-width:1360px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,var(--accent),#c93b1d);
+    display:grid;place-items:center;color:#fff;font-size:30px;box-shadow:var(--shadow)}
+  h1{font-size:34px;letter-spacing:.2px;line-height:1}
+  h1 .thin{color:var(--accent)}
+  .tagline{color:#7a5c3e;font-size:14px;margin-top:4px;font-weight:600}
+  .levels{display:flex;gap:8px}
+  .levels button,.btn{
+    font:inherit;font-weight:700;border:2px solid #e8cf9f;background:#fffdf7;color:var(--ink);
+    padding:9px 16px;border-radius:999px;cursor:pointer;transition:all .15s;
+  }
+  .levels button:hover,.btn:hover{transform:translateY(-1px);border-color:var(--gold)}
+  .levels button.active{background:var(--ink);color:#ffe9c4;border-color:var(--ink)}
+  .hud{
+    margin:18px 0 14px;background:rgba(255,253,247,.9);border:2px solid #eed9ab;border-radius:18px;
+    padding:12px 18px;display:flex;align-items:center;gap:26px;flex-wrap:wrap;box-shadow:0 8px 22px rgba(60,35,10,.10)
+  }
+  .stat{display:flex;flex-direction:column;line-height:1.15}
+  .stat .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9a7a52;font-weight:800}
+  .stat .value{font-size:22px;font-weight:800}
+  .progress{flex:1;min-width:180px}
+  .bar{height:12px;background:#f1dfba;border-radius:999px;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent2),#57cc99);border-radius:999px;transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
+  .pips{display:flex;gap:6px;margin-top:6px}
+  .pip{width:15px;height:15px;border-radius:50%;border:2px solid #d9b978;background:#fff;display:grid;place-items:center;font-size:10px;color:transparent}
+  .pip.found{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media (max-width:900px){.boards{grid-template-columns:1fr}}
+  .board{background:var(--panel);border-radius:20px;padding:12px;box-shadow:var(--shadow);position:relative}
+  .board .caption{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 10px}
+  .board .caption b{font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+  .board .caption span{font-size:13px;color:#9a7a52;font-weight:700}
+  .scene{position:relative;border-radius:14px;overflow:hidden;cursor:crosshair;line-height:0}
+  .scene svg{width:100%;height:auto;display:block}
+  .scene.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+  .marker{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+  .marker .ring{width:64px;height:64px;border:4px solid var(--accent);border-radius:50%;
+    box-shadow:0 0 0 3px rgba(255,255,255,.85),0 6px 16px rgba(0,0,0,.25);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  .marker .tick{position:absolute;right:-8px;top:-8px;width:26px;height:26px;border-radius:50%;
+    background:var(--accent2);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:900;
+    border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  .missx{position:absolute;transform:translate(-50%,-50%);color:#d90429;font-size:30px;font-weight:900;
+    text-shadow:0 2px 0 #fff,0 0 8px #fff;pointer-events:none;z-index:6;animation:fadeout .7s forwards}
+  @keyframes fadeout{to{opacity:0;transform:translate(-50%,-80%) scale(1.25)}}
+  .hintpulse{position:absolute;transform:translate(-50%,-50%);width:90px;height:90px;border-radius:50%;
+    border:4px dashed var(--gold);pointer-events:none;z-index:5;animation:pulse 1s ease-in-out 3}
+  @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(.75);opacity:.4}50%{transform:translate(-50%,-50%) scale(1.05);opacity:1}}
+  .crosshair{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);pointer-events:none;z-index:7;display:none}
+  .crosshair:before,.crosshair:after{content:"";position:absolute;background:var(--accent);border-radius:2px}
+  .crosshair:before{left:50%;top:0;width:3px;height:100%;transform:translateX(-50%)}
+  .crosshair:after{top:50%;left:0;height:3px;width:100%;transform:translateY(-50%)}
+  .crosshair .dot{position:absolute;inset:15px;border:3px solid var(--accent);border-radius:50%;background:rgba(255,255,255,.25)}
+  footer{margin-top:16px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#7a5c3e;font-size:13.5px;font-weight:600}
+  kbd{background:#fff;border:1.5px solid #e0c48d;border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:12px}
+  .overlay{position:fixed;inset:0;background:rgba(43,28,12,.55);display:none;place-items:center;z-index:50;backdrop-filter:blur(3px)}
+  .overlay.show{display:grid}
+  .card{background:var(--paper);border-radius:24px;padding:36px 44px;text-align:center;box-shadow:var(--shadow);max-width:520px;margin:16px;position:relative;overflow:hidden}
+  .card h2{font-size:36px;margin-bottom:6px}
+  .card p{color:#7a5c3e;font-weight:600;margin-bottom:18px}
+  .card .big{font-size:52px}
+  .card .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .confetti{position:absolute;top:-12px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.9}}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--ink);color:#ffe9c4;
+    padding:12px 22px;border-radius:999px;font-weight:700;box-shadow:var(--shadow);transition:transform .35s;z-index:60}
+  .toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">◎</div>
+      <div>
+        <h1>Spot the <span class="thin">Difference</span></h1>
+        <div class="tagline" id="levelName">Level 1 · The Cozy Café</div>
+      </div>
+    </div>
+    <nav class="levels" id="levelTabs"></nav>
+  </header>
+
+  <section class="hud">
+    <div class="stat"><span class="label">Found</span><span class="value" id="foundCount">0 / 6</span></div>
+    <div class="progress">
+      <span class="label" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9a7a52;font-weight:800" id="remainLabel">6 differences remaining</span>
+      <div class="bar"><i id="progressBar"></i></div>
+      <div class="pips" id="pips"></div>
+    </div>
+    <div class="stat"><span class="label">Time</span><span class="value" id="timer">0:00</span></div>
+    <div class="stat"><span class="label">Score</span><span class="value" id="score">0</span></div>
+    <div class="stat"><span class="label">Misses</span><span class="value" id="misses">0</span></div>
+    <button class="btn" id="hintBtn">💡 Hint · <span id="hintsLeft">3</span></button>
+    <button class="btn" id="restartBtn">↺ Restart</button>
+  </section>
+
+  <main class="boards">
+    <div class="board">
+      <div class="caption"><b>Original</b><span>click a difference</span></div>
+      <div class="scene" id="sceneA"></div>
+    </div>
+    <div class="board">
+      <div class="caption"><b>Changed</b><span id="changedCaption">6 things are different</span></div>
+      <div class="scene" id="sceneB"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div>🖱️ Click either picture where they differ &nbsp;·&nbsp; <kbd>←↑↓→</kbd> move crosshair &nbsp; <kbd>Enter</kbd> guess &nbsp; <kbd>H</kbd> hint &nbsp; <kbd>1</kbd>–<kbd>3</kbd> level</div>
+    <div id="bestLine"></div>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="card" id="card">
+    <div class="big">🎉</div>
+    <h2 id="cardTitle">Level complete!</h2>
+    <p id="cardText"></p>
+    <div class="row">
+      <button class="btn" id="againBtn">Play again</button>
+      <button class="btn primary" id="nextBtn">Next level →</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ scene painters (all art drawn in code, viewBox 640x480) ============ */
+const S = (inner)=>`<svg viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg" role="img">${inner}</svg>`;
+
+function cafe(d){ // d = Set of applied difference ids (right panel)
+  const has=id=>d.has(id);
+  return S(`
+  <rect width="640" height="480" fill="#f6e3c1"/>
+  <rect width="640" height="330" fill="#f9ecd2"/>
+  <rect y="330" width="640" height="150" fill="#c98d5e"/>
+  ${[0,1,2,3,4,5].map(i=>`<rect y="${352+i*22}" width="640" height="3" fill="#b57a4e" opacity=".55"/>`).join("")}
+  <!-- window -->
+  <g><rect x="36" y="44" width="196" height="216" rx="14" fill="#a8d8ea" stroke="#8a5a33" stroke-width="10"/>
+  <circle cx="90" cy="96" r="24" fill="#ffd93d"/><circle cx="90" cy="96" r="34" fill="#ffd93d" opacity=".25"/>
+  <ellipse cx="168" cy="88" rx="34" ry="15" fill="#ffffff"/><ellipse cx="196" cy="98" rx="26" ry="12" fill="#ffffff"/>
+  <path d="M36 220 Q110 180 160 214 T232 206 V260 H36Z" fill="#7fb069"/>
+  <rect x="126" y="44" width="8" height="216" fill="#8a5a33"/><rect x="36" y="146" width="196" height="8" fill="#8a5a33"/>
+  <path d="M36 44 h44 v96 q-22 14 -44 0Z" fill="#e4572e" opacity=".9"/><path d="M232 44 h-44 v96 q22 14 44 0Z" fill="#e4572e" opacity=".9"/></g>
+  <!-- menu board -->
+  <g><rect x="272" y="40" width="170" height="128" rx="10" fill="#33413a" stroke="#8a5a33" stroke-width="8"/>
+  <text x="357" y="72" text-anchor="middle" font-family="Georgia,serif" font-size="21" fill="#ffe9c4" font-weight="bold">— MENU —</text>
+  <text x="292" y="102" font-family="Georgia,serif" font-size="16" fill="#e8f0e9">Espresso</text><text x="424" y="102" text-anchor="end" font-family="Georgia,serif" font-size="16" fill="#e8f0e9">3</text>
+  <text x="292" y="126" font-family="Georgia,serif" font-size="16" fill="#e8f0e9">Latte</text><text x="424" y="126" text-anchor="end" font-family="Georgia,serif" font-size="16" fill="#e8f0e9">4</text>
+  <text x="292" y="150" font-family="Georgia,serif" font-size="16" fill="#e8f0e9">${has("menu")?"Matcha":"Cocoa"}</text><text x="424" y="150" text-anchor="end" font-family="Georgia,serif" font-size="16" fill="#e8f0e9">${has("menu")?"6":"5"}</text></g>
+  <!-- clock -->
+  <g><circle cx="548" cy="104" r="46" fill="#fffdf7" stroke="#8a5a33" stroke-width="8"/>
+  ${[0,90,180,270].map(a=>`<circle cx="${548+34*Math.sin(a*Math.PI/180)}" cy="${104-34*Math.cos(a*Math.PI/180)}" r="3.5" fill="#8a5a33"/>`).join("")}
+  <line x1="548" y1="104" x2="${has("clock")?548:572}" y2="${has("clock")?72:88}" stroke="#2b2118" stroke-width="6" stroke-linecap="round"/>
+  <line x1="548" y1="104" x2="${has("clock")?580:540}" y2="${has("clock")?118:76}" stroke="#e4572e" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="548" cy="104" r="5" fill="#2b2118"/></g>
+  <!-- shelf with jars -->
+  <g><rect x="466" y="196" width="150" height="10" rx="4" fill="#8a5a33"/>
+  ${[["#e4572e",486],["#2a9d8f",524],["#f2b134",562]].map(([c,x])=>`<rect x="${x}" y="158" width="28" height="38" rx="6" fill="${c}"/><rect x="${x+3}" y="150" width="22" height="10" rx="3" fill="#6b4423"/>`).join("")}</g>
+  <!-- pendant lights -->
+  ${[150,357,540].map((x,i)=>{const off=has("lamp")&&i===1;return `<line x1="${x}" y1="0" x2="${x}" y2="30" stroke="#6b4423" stroke-width="4"/>
+    <path d="M${x-30} 62 L${x} 28 L${x+30} 62Z" fill="${off?"#9b8b78":"#2a9d8f"}"/>
+    <circle cx="${x}" cy="66" r="9" fill="${off?"#cbbfa9":"#ffd93d"}"/>${off?"":`<circle cx="${x}" cy="66" r="22" fill="#ffd93d" opacity=".22"/>`}`}).join("")}
+  <!-- counter -->
+  <g><rect x="250" y="300" width="360" height="26" rx="8" fill="#8a5a33"/>
+  <rect x="262" y="326" width="336" height="104" fill="#a06a3b"/>
+  ${[0,1,2,3].map(i=>`<rect x="${282+i*82}" y="342" width="62" height="72" rx="8" fill="#8a5a33" opacity=".65"/>`).join("")}
+  <!-- cake stand -->
+  <g><ellipse cx="330" cy="300" rx="46" ry="8" fill="#e8e3d8"/><rect x="325" y="282" width="10" height="18" fill="#cfc8b8"/>
+  <path d="M292 282 a38 30 0 0 1 76 0Z" fill="#f7a8b8"/><path d="M292 282 a38 30 0 0 1 76 0 l0 6 h-76Z" fill="#fff"/>
+  ${has("cherry")?"":`<circle cx="330" cy="250" r="9" fill="#d90429"/><path d="M330 242 q6-10 14-12" stroke="#386641" stroke-width="3" fill="none"/>`}</g>
+  <!-- espresso machine -->
+  <g><rect x="440" y="228" width="104" height="72" rx="12" fill="#5b6670"/><rect x="452" y="240" width="52" height="26" rx="6" fill="#39424a"/>
+  <circle cx="522" cy="253" r="9" fill="#e4572e"/><rect x="478" y="272" width="12" height="18" fill="#39424a"/>
+  <rect x="462" y="288" width="44" height="10" rx="4" fill="#39424a"/></g>
+  <!-- cup on counter -->
+  <g><path d="M566 272 h40 l-5 28 h-30Z" fill="${has("cup")?"#2a9d8f":"#e4572e"}"/>
+  <path d="M606 278 q18 4 0 16" stroke="${has("cup")?"#2a9d8f":"#e4572e"}" stroke-width="6" fill="none"/>
+  <path d="M578 262 q4-8 0-14 M594 262 q4-8 0-14" stroke="#c9b18c" stroke-width="3.5" fill="none" stroke-linecap="round"/></g></g>
+  <!-- table + chairs -->
+  <g><ellipse cx="128" cy="392" rx="86" ry="16" fill="#8a5a33"/><rect x="120" y="392" width="16" height="58" fill="#6b4423"/>
+  <ellipse cx="128" cy="452" rx="44" ry="8" fill="#6b4423"/>
+  <path d="M96 378 h34 l-4 16 h-26Z" fill="#fffdf7" stroke="#d9c9a8" stroke-width="2"/>
+  <circle cx="168" cy="382" r="13" fill="#f2b134"/><circle cx="168" cy="382" r="6" fill="#e4572e"/>
+  <g stroke="#6b4423" stroke-width="7" fill="none"><path d="M30 360 v70 M30 392 h38 M68 392 v38"/><path d="M226 360 v70 M226 392 h-38 M188 392 v38"/></g>
+  <rect x="24" y="350" width="46" height="12" rx="6" fill="#a06a3b"/><rect x="186" y="350" width="46" height="12" rx="6" fill="#a06a3b"/></g>
+  <!-- plant -->
+  <g><path d="M268 430 h52 l-7 44 h-38Z" fill="#c1443c"/><rect x="264" y="420" width="60" height="14" rx="5" fill="#a83a33"/>
+  ${[[-26,-58],[-8,-78],[12,-84],[30,-62],[0,-52]].map(([dx,dy])=>`<path d="M294 422 q${dx} ${dy/2} ${dx*1.4} ${dy}" stroke="#386641" stroke-width="7" fill="none" stroke-linecap="round"/>`).join("")}
+  <circle cx="262" cy="356" r="10" fill="${has("flower")?"#7b5ea7":"#ef476f"}"/><circle cx="322" cy="352" r="10" fill="${has("flower")?"#7b5ea7":"#ef476f"}"/>
+  <circle cx="294" cy="332" r="11" fill="${has("flower")?"#7b5ea7":"#ef476f"}"/></g>
+  <!-- cat on rug -->
+  <ellipse cx="470" cy="452" rx="130" ry="20" fill="#b5654d" opacity=".8"/>
+  ${has("cat")?"":`<g><ellipse cx="478" cy="438" rx="46" ry="20" fill="#f4a259"/>
+  <circle cx="522" cy="428" r="19" fill="#f4a259"/><path d="M508 414 l-4-14 14 8Z M532 412 l4-14 10 12Z" fill="#f4a259"/>
+  <path d="M436 436 q-30-4-34-26" stroke="#f4a259" stroke-width="11" fill="none" stroke-linecap="round"/>
+  <circle cx="516" cy="426" r="3" fill="#2b2118"/><circle cx="530" cy="426" r="3" fill="#2b2118"/>
+  <path d="M520 434 q3 3 6 0" stroke="#2b2118" stroke-width="2.5" fill="none"/>
+  ${[452,472,492].map(x=>`<path d="M${x} 422 v14" stroke="#d97f36" stroke-width="6" stroke-linecap="round"/>`).join("")}</g>`}
+  `);
+}
+
+function harbor(d){
+  const has=id=>d.has(id);
+  return S(`
+  <rect width="640" height="480" fill="#bfe7f5"/>
+  <rect width="640" height="300" fill="#a5dcf2"/>
+  <circle cx="86" cy="78" r="38" fill="#ffd93d"/><circle cx="86" cy="78" r="56" fill="#ffd93d" opacity=".25"/>
+  ${[[210,70],[420,52],[540,96]].map(([x,y])=>`<g fill="#ffffff"><ellipse cx="${x}" cy="${y}" rx="42" ry="17"/><ellipse cx="${x+34}" cy="${y+8}" rx="30" ry="13"/></g>`).join("")}
+  <!-- lighthouse -->
+  <g><path d="M520 300 L540 130 h44 L604 300Z" fill="#ffffff"/>
+  <path d="M531 214 h62 l4 34 h-70Z" fill="${has("stripe")?"#2a9d8f":"#e4572e"}"/>
+  <path d="M538 152 h48 l3 30 h-54Z" fill="${has("stripe")?"#2a9d8f":"#e4572e"}"/>
+  <rect x="536" y="104" width="52" height="28" rx="5" fill="#33413a"/><circle cx="562" cy="118" r="10" fill="#ffd93d"/>
+  <path d="M530 104 L562 76 L594 104Z" fill="#c93b1d"/>
+  <rect x="552" y="252" width="20" height="34" rx="9" fill="#33413a"/>
+  <path d="M496 300 h140 l14 26 h-168Z" fill="#8d99ae"/></g>
+  <!-- sea -->
+  <rect y="300" width="640" height="180" fill="#1d7fa8"/>
+  <rect y="300" width="640" height="180" fill="url(#sea)"/>
+  <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a9dcc"/><stop offset="1" stop-color="#14607f"/></linearGradient></defs>
+  ${[[60,340],[180,392],[330,352],[470,420],[120,442],[560,368],[260,448],[400,402]].map(([x,y])=>`<path d="M${x} ${y} q18-10 36 0 q18 10 36 0" stroke="#bfe7f5" stroke-width="4" fill="none" stroke-linecap="round" opacity=".75"/>`).join("")}
+  <!-- big boat -->
+  <g><path d="M120 356 h220 l-30 44 h-160Z" fill="#8a5a33"/><rect x="120" y="344" width="220" height="14" rx="6" fill="#6b4423"/>
+  <rect x="226" y="150" width="9" height="198" fill="#6b4423"/>
+  <path d="M240 158 L240 330 L336 330Z" fill="${has("sail")?"#f2b134":"#ffffff"}"/>
+  <path d="M222 170 L222 330 L140 330Z" fill="#f6e3c1"/>
+  <path d="M235 150 l44 12 -44 12Z" fill="${has("flag")?"#2a9d8f":"#e4572e"}"/>
+  <circle cx="176" cy="378" r="11" fill="#ffd93d" stroke="#6b4423" stroke-width="4"/>
+  <circle cx="226" cy="378" r="11" fill="#ffd93d" stroke="#6b4423" stroke-width="4"/>
+  <circle cx="276" cy="378" r="11" fill="#ffd93d" stroke="#6b4423" stroke-width="4"/>
+  <path d="M96 410 q60 16 130 8 M250 418 q70 10 120-6" stroke="#ffffff" stroke-width="5" fill="none" opacity=".55" stroke-linecap="round"/></g>
+  <!-- small boat -->
+  <g><path d="M392 330 h96 l-16 26 h-64Z" fill="#c1443c"/><rect x="436" y="262" width="6" height="70" fill="#6b4423"/>
+  <path d="M446 268 L446 324 L492 324Z" fill="#ffffff"/></g>
+  <!-- buoy -->
+  <g><path d="M66 420 h44 l-8 34 h-28Z" fill="${has("buoy")?"#7b5ea7":"#e4572e"}"/>
+  <rect x="66" y="434" width="44" height="9" fill="#ffffff"/><circle cx="88" cy="412" r="8" fill="#ffd93d"/></g>
+  <!-- gulls -->
+  ${[[300,86],[368,120],[452,78]].slice(0,has("gulls")?2:3).map(([x,y])=>`<path d="M${x-20} ${y} q10-12 20 0 q10-12 20 0" stroke="#33413a" stroke-width="4" fill="none" stroke-linecap="round"/>`).join("")}
+  <!-- pier -->
+  <g><rect x="0" y="452" width="300" height="14" fill="#8a5a33"/>
+  ${[24,96,168,240].map(x=>`<rect x="${x}" y="452" width="14" height="28" fill="#6b4423"/>`).join("")}
+  <circle cx="52" cy="436" r="17" fill="none" stroke="#e4572e" stroke-width="9"/><circle cx="52" cy="436" r="17" fill="none" stroke="#ffffff" stroke-width="9" stroke-dasharray="14 40"/></g>
+  <!-- fish jumping -->
+  ${has("fish")?"":`<g><path d="M540 428 q26-30 52 0 q-26 18-52 0Z" fill="#f4a259"/><path d="M540 428 l-18-14 v28Z" fill="#e4572e"/><circle cx="578" cy="424" r="4" fill="#2b2118"/></g>`}
+  `);
+}
+
+function garden(d){
+  const has=id=>d.has(id);
+  const stars=[[60,60],[140,110],[230,44],[330,88],[430,40],[520,120],[590,60],[180,160],[470,160],[90,190],[380,140]]
+    .filter((_,i)=>!(has("stars")&&i%2===0));
+  return S(`
+  <rect width="640" height="480" fill="#1d2a4a"/>
+  <rect width="640" height="340" fill="#24355c"/>
+  ${stars.map(([x,y])=>`<path d="M${x} ${y-9} L${x+3} ${y-3} L${x+9} ${y} L${x+3} ${y+3} L${x} ${y+9} L${x-3} ${y+3} L${x-9} ${y} L${x-3} ${y-3}Z" fill="#ffe9a8"/>`).join("")}
+  <!-- moon -->
+  <g><circle cx="548" cy="84" r="40" fill="#f7ead1"/>
+  ${has("moon")?`<circle cx="528" cy="72" r="36" fill="#24355c"/>`:`<circle cx="534" cy="70" r="8" fill="#e6d3ae"/><circle cx="560" cy="96" r="6" fill="#e6d3ae"/><circle cx="552" cy="66" r="5" fill="#e6d3ae"/>`}
+  <circle cx="548" cy="84" r="58" fill="#f7ead1" opacity=".14"/></g>
+  <!-- hills + ground -->
+  <path d="M0 320 Q160 262 330 308 T640 296 V480 H0Z" fill="#2d5a3d"/>
+  <path d="M0 372 Q220 330 420 366 T640 356 V480 H0Z" fill="#386641"/>
+  <!-- cottage -->
+  <g><rect x="70" y="238" width="196" height="140" rx="8" fill="#f2e3c6"/>
+  <path d="M52 244 L168 156 L284 244Z" fill="#a83a33"/><rect x="222" y="176" width="26" height="48" fill="#8d6e63"/>
+  <ellipse cx="240" cy="158" rx="13" ry="9" fill="#cfd8dc" opacity=".8"/><ellipse cx="252" cy="140" rx="17" ry="11" fill="#cfd8dc" opacity=".6"/>
+  <rect x="146" y="300" width="46" height="78" rx="20" fill="#6b4423"/><circle cx="182" cy="342" r="4.5" fill="#f2b134"/>
+  <g><rect x="92" y="272" width="42" height="42" rx="6" fill="#ffd93d" stroke="#6b4423" stroke-width="5"/>
+  <line x1="113" y1="272" x2="113" y2="314" stroke="#6b4423" stroke-width="4"/><line x1="92" y1="293" x2="134" y2="293" stroke="#6b4423" stroke-width="4"/></g>
+  <g><rect x="206" y="272" width="42" height="42" rx="6" fill="${has("window")?"#33413a":"#ffd93d"}" stroke="#6b4423" stroke-width="5"/>
+  <line x1="227" y1="272" x2="227" y2="314" stroke="#6b4423" stroke-width="4"/><line x1="206" y1="293" x2="248" y2="293" stroke="#6b4423" stroke-width="4"/></g></g>
+  <!-- tree + owl -->
+  <g><path d="M452 380 q-6-90 6-150 h22 q10 60 4 150Z" fill="#5d4037"/>
+  <circle cx="468" cy="196" r="86" fill="#2d5a3d"/><circle cx="408" cy="238" r="52" fill="#35684a"/><circle cx="530" cy="240" r="54" fill="#35684a"/>
+  <path d="M462 268 q60 6 92 34" stroke="#5d4037" stroke-width="13" fill="none" stroke-linecap="round"/>
+  <g><ellipse cx="516" cy="262" rx="24" ry="30" fill="#8d6e63"/><ellipse cx="516" cy="272" rx="15" ry="19" fill="#d7ccc8"/>
+  <circle cx="507" cy="252" r="8" fill="#ffffff"/><circle cx="525" cy="252" r="8" fill="#ffffff"/>
+  ${has("owl")?`<path d="M500 252 h14 M518 252 h14" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>`
+             :`<circle cx="507" cy="252" r="4" fill="#2b2118"/><circle cx="525" cy="252" r="4" fill="#2b2118"/>`}
+  <path d="M512 262 l4 6 4-6Z" fill="#f2b134"/>
+  <path d="M496 238 l-6-14 16 6Z M536 238 l6-14-16 6Z" fill="#8d6e63"/></g></g>
+  <!-- fence -->
+  <g fill="#d7ccc8">${[300,338,376,414,452,490,528,566,604].filter(x=>!(has("fence")&&x===452)).map(x=>`<path d="M${x} 396 v-52 l9-12 9 12 v52Z"/>`).join("")}
+  <rect x="296" y="356" width="330" height="9" fill="#bcaaa4"/><rect x="296" y="380" width="330" height="9" fill="#bcaaa4"/></g>
+  <!-- mushrooms -->
+  <g><rect x="104" y="420" width="16" height="30" rx="7" fill="#f2e3c6"/>
+  <path d="M78 424 a34 26 0 0 1 68 0Z" fill="#c1443c"/>
+  ${has("mushroom")?"":`<circle cx="98" cy="408" r="6" fill="#ffffff"/><circle cx="124" cy="414" r="5" fill="#ffffff"/><circle cx="112" cy="400" r="4.5" fill="#ffffff"/>`}
+  <rect x="168" y="436" width="12" height="22" rx="6" fill="#f2e3c6"/><path d="M148 440 a26 20 0 0 1 52 0Z" fill="#e4572e"/>
+  <circle cx="168" cy="428" r="4.5" fill="#ffffff"/><circle cx="186" cy="434" r="4" fill="#ffffff"/></g>
+  <!-- lanterns -->
+  ${[[330,300],[612,318]].map(([x,y],i)=>`<g><line x1="${x}" y1="${y-58}" x2="${x}" y2="${y-16}" stroke="#141d33" stroke-width="4"/>
+    <rect x="${x-17}" y="${y-16}" width="34" height="44" rx="12" fill="${has("lantern")&&i===0?"#7b5ea7":"#ffb703"}"/>
+    <rect x="${x-17}" y="${y-16}" width="34" height="44" rx="12" fill="none" stroke="#6b4423" stroke-width="4"/>
+    <circle cx="${x}" cy="${y+6}" r="30" fill="${has("lantern")&&i===0?"#7b5ea7":"#ffb703"}" opacity=".18"/></g>`).join("")}
+  <!-- path + flowers + fireflies -->
+  <path d="M168 378 q10 50-26 102 h120 q-44-52-62-102Z" fill="#c9b18c" opacity=".85"/>
+  ${[[250,440,"#ef476f"],[292,456,"#ffd93d"],[520,446,"#ef476f"],[566,462,"#c77dff"],[36,448,"#ffd93d"]].map(([x,y,c])=>`<g><line x1="${x}" y1="${y}" x2="${x}" y2="${y+18}" stroke="#2d5a3d" stroke-width="4"/><circle cx="${x}" cy="${y-4}" r="8" fill="${c}"/><circle cx="${x}" cy="${y-4}" r="3.5" fill="#fff3d6"/></g>`).join("")}
+  ${[[300,220],[386,180],[150,120],[580,210],[430,300]].slice(0,has("fireflies")?2:5).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#e9ff70"/><circle cx="${x}" cy="${y}" r="13" fill="#e9ff70" opacity=".3"/>`).join("")}
+  `);
+}
+
+const LEVELS=[
+ {name:"Level 1 · The Cozy Café", paint:cafe, diffs:[
+   {id:"clock",x:548,y:104,r:52,label:"The clock shows a different time"},
+   {id:"cat",x:490,y:434,r:58,label:"The cat is missing"},
+   {id:"menu",x:357,y:146,r:52,label:"The menu item changed"},
+   {id:"lamp",x:357,y:52,r:44,label:"The middle lamp is off"},
+   {id:"cherry",x:330,y:256,r:42,label:"The cherry on the cake is gone"},
+   {id:"cup",x:588,y:284,r:42,label:"The cup changed color"},
+   {id:"flower",x:294,y:356,r:58,label:"The flowers changed color"},
+ ]},
+ {name:"Level 2 · Sunny Harbor", paint:harbor, diffs:[
+   {id:"sail",x:288,y:244,r:64,label:"The big sail changed color"},
+   {id:"stripe",x:562,y:196,r:60,label:"The lighthouse stripes changed color"},
+   {id:"flag",x:258,y:162,r:42,label:"The flag changed color"},
+   {id:"gulls",x:452,y:78,r:46,label:"A seagull is missing"},
+   {id:"buoy",x:88,y:436,r:46,label:"The buoy changed color"},
+   {id:"fish",x:566,y:428,r:48,label:"The jumping fish is gone"},
+ ]},
+ {name:"Level 3 · Moonlit Garden", paint:garden, diffs:[
+   {id:"moon",x:548,y:84,r:56,label:"The moon became a crescent"},
+   {id:"owl",x:516,y:258,r:46,label:"The owl closed its eyes"},
+   {id:"window",x:227,y:293,r:44,label:"A cottage window went dark"},
+   {id:"mushroom",x:112,y:412,r:46,label:"The mushroom lost its spots"},
+   {id:"fence",x:461,y:368,r:44,label:"A fence picket is missing"},
+   {id:"lantern",x:330,y:306,r:46,label:"A lantern changed color"},
+   {id:"fireflies",x:430,y:300,r:52,label:"Some fireflies vanished"},
+   {id:"stars",x:330,y:88,r:52,label:"Half the stars disappeared"},
+ ]},
+];
+
+/* ============ game state ============ */
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+let level=0, found=new Set(), misses=0, hints=3, score=0, seconds=0, timerId=null, finished=false;
+let cross={x:320,y:240,active:false};
+
+const tabs=$("levelTabs");
+LEVELS.forEach((L,i)=>{
+  const b=document.createElement("button"); b.textContent=`${i+1} · ${L.name.split("· ")[1]}`;
+  b.onclick=()=>startLevel(i); tabs.appendChild(b);
+});
+
+let audioCtx=null;
+function beep(freq,dur,type="sine",gain=.12){
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sfx={
+  found(){beep(660,.14);setTimeout(()=>beep(880,.2),90)},
+  miss(){beep(160,.18,"triangle",.09)},
+  hint(){beep(520,.12);setTimeout(()=>beep(780,.16),110)},
+  win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.28),i*130))},
+};
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200);}
+
+function startLevel(i){
+  level=i; found=new Set(); misses=0; hints=3; score=0; seconds=0; finished=false;
+  cross.active=false;
+  const L=LEVELS[level];
+  $("levelName").textContent=L.name;
+  $("changedCaption").textContent=`${L.diffs.length} things are different`;
+  [...tabs.children].forEach((b,j)=>b.classList.toggle("active",j===level));
+  $("sceneA").innerHTML=L.paint(new Set());
+  $("sceneB").innerHTML=L.paint(new Set(L.diffs.map(d=>d.id)));
+  $("pips").innerHTML=L.diffs.map(()=>`<span class="pip">✓</span>`).join("");
+  $("overlay").classList.remove("show");
+  clearInterval(timerId);
+  timerId=setInterval(()=>{if(!finished){seconds++;renderHud();}},1000);
+  renderHud(); updateBest();
+}
+function renderHud(){
+  const L=LEVELS[level], total=L.diffs.length, left=total-found.size;
+  $("foundCount").textContent=`${found.size} / ${total}`;
+  $("remainLabel").textContent=left===0?"All differences found! 🎉":
+    `${left} difference${left>1?"s":""} remaining`;
+  $("progressBar").style.width=(found.size/total*100)+"%";
+  [...$("pips").children].forEach((p,i)=>p.classList.toggle("found",i<found.size));
+  $("timer").textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
+  $("score").textContent=score; $("misses").textContent=misses; $("hintsLeft").textContent=hints;
+}
+function updateBest(){
+  const best=localStorage.getItem("std-best-"+level);
+  $("bestLine").textContent=best?`🏆 Best on this level: ${best}`:"";
+}
+function markerAt(scene,d){
+  const m=document.createElement("div"); m.className="marker";
+  m.style.left=(d.x/640*100)+"%"; m.style.top=(d.y/480*100)+"%";
+  m.innerHTML=`<div class="ring"></div><div class="tick">✓</div>`;
+  scene.appendChild(m);
+}
+function guess(x,y,scene){
+  if(finished)return;
+  const L=LEVELS[level];
+  const hit=L.diffs.find(d=>!found.has(d.id)&&Math.hypot(d.x-x,d.y-y)<=d.r);
+  if(hit){
+    found.add(hit.id); score+=100; sfx.found();
+    markerAt($("sceneA"),hit); markerAt($("sceneB"),hit);
+    toast(`✓ ${hit.label}  (+100)`);
+    if(found.size===L.diffs.length)finish();
+  }else{
+    misses++; score=Math.max(0,score-15); sfx.miss();
+    const xEl=document.createElement("div"); xEl.className="missx"; xEl.textContent="✕";
+    xEl.style.left=(x/640*100)+"%"; xEl.style.top=(y/480*100)+"%";
+    scene.appendChild(xEl); setTimeout(()=>xEl.remove(),750);
+    scene.classList.remove("shake"); void scene.offsetWidth; scene.classList.add("shake");
+  }
+  renderHud();
+}
+function finish(){
+  finished=true; sfx.win();
+  const timeBonus=Math.max(0,300-seconds)*2; score+=timeBonus;
+  const prev=+localStorage.getItem("std-best-"+level)||0;
+  if(score>prev)localStorage.setItem("std-best-"+level,score);
+  $("cardTitle").textContent=level===LEVELS.length-1?"You found them all! 🏆":"Level complete!";
+  $("cardText").textContent=`${LEVELS[level].diffs.length} differences in ${$("timer").textContent} · ${misses} misses · time bonus +${timeBonus} · final score ${score}`;
+  $("nextBtn").textContent=level===LEVELS.length-1?"Back to level 1":"Next level →";
+  const card=$("card");
+  card.querySelectorAll(".confetti").forEach(c=>c.remove());
+  const colors=["#e4572e","#2a9d8f","#f2b134","#ef476f","#7b5ea7"];
+  for(let i=0;i<70;i++){
+    const c=document.createElement("div");c.className="confetti";
+    c.style.left=Math.random()*100+"%";c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.6+Math.random()*1.8)+"s";c.style.animationDelay=(Math.random()*.5)+"s";
+    card.appendChild(c);
+  }
+  setTimeout(()=>$("overlay").classList.add("show"),650);
+  renderHud(); updateBest();
+}
+function useHint(){
+  if(finished||hints<=0){if(hints<=0)toast("No hints left!");return;}
+  const left=LEVELS[level].diffs.filter(d=>!found.has(d.id));
+  if(!left.length)return;
+  hints--; score=Math.max(0,score-30); sfx.hint();
+  const d=left[Math.floor(Math.random()*left.length)];
+  [$("sceneA"),$("sceneB")].forEach(scene=>{
+    const h=document.createElement("div");h.className="hintpulse";
+    h.style.left=(d.x/640*100)+"%";h.style.top=(d.y/480*100)+"%";
+    scene.appendChild(h);setTimeout(()=>h.remove(),3100);
+  });
+  toast("💡 Look inside the dashed circle…");
+  renderHud();
+}
+[$("sceneA"),$("sceneB")].forEach(scene=>{
+  scene.addEventListener("click",e=>{
+    const r=scene.getBoundingClientRect();
+    guess((e.clientX-r.left)/r.width*640,(e.clientY-r.top)/r.height*480,scene);
+  });
+});
+$("hintBtn").onclick=useHint;
+$("restartBtn").onclick=()=>startLevel(level);
+$("againBtn").onclick=()=>startLevel(level);
+$("nextBtn").onclick=()=>startLevel((level+1)%LEVELS.length);
+
+/* keyboard crosshair */
+const crossEl=document.createElement("div");crossEl.className="crosshair";
+crossEl.innerHTML=`<div class="dot"></div>`;$("sceneB").appendChild(crossEl);
+function drawCross(){
+  crossEl.style.display=cross.active?"block":"none";
+  crossEl.style.left=(cross.x/640*100)+"%";crossEl.style.top=(cross.y/480*100)+"%";
+}
+document.addEventListener("keydown",e=>{
+  const step=e.shiftKey?8:26;
+  if(e.key.startsWith("Arrow")){
+    cross.active=true;e.preventDefault();
+    if(e.key==="ArrowLeft")cross.x=Math.max(10,cross.x-step);
+    if(e.key==="ArrowRight")cross.x=Math.min(630,cross.x+step);
+    if(e.key==="ArrowUp")cross.y=Math.max(10,cross.y-step);
+    if(e.key==="ArrowDown")cross.y=Math.min(470,cross.y+step);
+    drawCross();
+  }else if(e.key==="Enter"&&cross.active){guess(cross.x,cross.y,$("sceneB"));}
+  else if(e.key.toLowerCase()==="h"){useHint();}
+  else if(["1","2","3"].includes(e.key)){startLevel(+e.key-1);}
+});
+
+/* boot (+ screenshot staging hooks: ?level=2&found=3&time=74&score=340) */
+startLevel(Math.min(2,Math.max(0,(+params.get("level")||1)-1)));
+const preFound=Math.min(LEVELS[level].diffs.length,+params.get("found")||0);
+for(let i=0;i<preFound;i++){
+  const d=LEVELS[level].diffs[i];found.add(d.id);
+  markerAt($("sceneA"),d);markerAt($("sceneB"),d);
+}
+if(params.get("time"))seconds=+params.get("time");
+if(params.get("score"))score=+params.get("score");
+if(params.get("misses"))misses=+params.get("misses");
+if(params.get("hints"))hints=+params.get("hints");
+if(preFound===LEVELS[level].diffs.length&&preFound>0){finished=true;}
+renderHud();
+</script>
+</body>
+</html>
